@@ -4,8 +4,8 @@
 
 Esta especificación define la arquitectura estándar para aplicaciones web basadas en el siguiente stack tecnológico:
 
-- **Frontend:** Vue 3 + Quasar Framework
-- **Backend:** Python 3.11+ + FastAPI
+- **Front:** Vue 3 + Quasar Framework
+- **Back:** Python 3.11+ + FastAPI
 - **Base de datos:** PostgreSQL 15+
 
 El sistema adopta un enfoque de **Monolito Modular orientado a Dominios**. Cada dominio de negocio encapsula sus propias rutas, validaciones, lógica de negocio, modelos de persistencia y repositorios, evitando el acoplamiento cruzado y manteniendo una clara separación de responsabilidades.
@@ -29,10 +29,10 @@ El sistema adopta un enfoque de **Monolito Modular orientado a Dominios**. Cada 
 
 La arquitectura se organiza en **dos repositorios independientes** (polyrepo) que mantienen la misma taxonomía de dominios:
 
-#### Repositorio Backend (`<proyecto>-backend/`)
+#### Repositorio Back (`<proyecto>-back/`)
 
 ```text
-<proyecto>-backend/
+<proyecto>-back/
 ├── alembic/                      # Migraciones de base de datos
 ├── alembic.ini
 ├── pyproject.toml
@@ -64,10 +64,10 @@ La arquitectura se organiza en **dos repositorios independientes** (polyrepo) qu
             └── ...
 ```
 
-#### Repositorio Frontend (`<proyecto>-frontend/`)
+#### Repositorio Front (`<proyecto>-front/`)
 
 ```text
-<proyecto>-frontend/
+<proyecto>-front/
 ├── quasar.config.js / .ts
 ├── package.json
 └── src/
@@ -76,7 +76,7 @@ La arquitectura se organiza en **dos repositorios independientes** (polyrepo) qu
     ├── layouts/
     ├── router/
     ├── shared/                   # Componentes UI reutilizables, tipos y helpers
-    └── modules/                  # Módulos espejo de los dominios del backend
+    └── modules/                  # Módulos espejo de los dominios del back
         ├── users/
         │   ├── routes.ts
         │   ├── pages/
@@ -90,7 +90,7 @@ La arquitectura se organiza en **dos repositorios independientes** (polyrepo) qu
 
 ---
 
-## 4. Arquitectura del Backend (Python + FastAPI)
+## 4. Arquitectura del Back (Python + FastAPI)
 
 ### 4.1. Routers por Dominio (`APIRouter` componible)
 
@@ -256,9 +256,9 @@ Para evitar dependencias circulares y acoplamiento fuerte:
 
 ---
 
-## 5. Arquitectura del Frontend (Vue 3 + Quasar)
+## 5. Arquitectura del Front (Vue 3 + Quasar)
 
-El frontend refleja la misma división por dominios bajo `src/modules/` para facilitar la trazabilidad entre UI y API.
+El front refleja la misma división por dominios bajo `src/modules/` para facilitar la trazabilidad entre UI y API.
 
 ### 5.1. Capas por Módulo de Dominio
 
@@ -267,15 +267,15 @@ El frontend refleja la misma división por dominios bajo `src/modules/` para fac
 3. **`types.ts`:** Interfaces TypeScript alineadas con los esquemas Pydantic (`UserCreate`, `UserResponse`).
 4. **`pages/` y `components/`:** Vistas y componentes Quasar (`q-table`, `q-form`, `q-input`, `q-dialog`).
 
-### 5.2. Integración Frontend-Backend
+### 5.2. Integración Front-Back
 
 - **Cliente API (`src/boot/api.ts`):**
   - `baseURL` apuntando a `/api/v1` (mediante proxy en `quasar.config` durante desarrollo o variable de entorno `VITE_API_URL` en producción).
   - Interceptores para inyectar el token `Authorization: Bearer <token>` y manejar respuestas `401 Unauthorized` (refresh o redirección a login) y errores de validación `422`.
 - **Sincronización de contratos entre repositorios:**
-  - Al vivir en repositorios separados, se recomienda generar o validar los tipos TypeScript del frontend a partir del esquema OpenAPI que expone FastAPI (`/openapi.json`, por ejemplo con `openapi-typescript`), manteniendo `types.ts` sincronizado con los esquemas Pydantic sin acoplar los repositorios.
+  - Al vivir en repositorios separados, se recomienda generar o validar los tipos TypeScript del front a partir del esquema OpenAPI que expone FastAPI (`/openapi.json`, por ejemplo con `openapi-typescript`), manteniendo `types.ts` sincronizado con los esquemas Pydantic sin acoplar los repositorios.
 - **Validación en Quasar:**
-  - Los formularios (`q-form`) implementan reglas locales (`:rules="[...]"`) para feedback inmediato, complementando (sin reemplazar) la validación autoritativa de Pydantic en el backend.
+  - Los formularios (`q-form`) implementan reglas locales (`:rules="[...]"`) para feedback inmediato, complementando (sin reemplazar) la validación autoritativa de Pydantic en el back.
 
 ---
 
@@ -313,13 +313,13 @@ Los endpoints de colección (`GET /api/v1/<recurso>`) utilizan un esquema están
 ### 6.4. Seguridad Base
 - Autenticación stateless mediante **JWT** (Access + Refresh tokens) o integración OAuth2/OIDC según requerimientos.
 - Inyección del usuario actual y verificación de permisos mediante dependencias de FastAPI (`Depends(get_current_user)`, `Depends(require_role(...))`) aplicables a nivel de `APIRouter` de dominio o de endpoint individual.
-- CORS configurado explícitamente en `core/config.py` restringido a los orígenes del frontend Quasar.
+- CORS configurado explícitamente en `core/config.py` restringido a los orígenes del front Quasar.
 
 ---
 
 ## 7. Calidad, Testing y Despliegue
 
-| Aspecto | Backend (FastAPI) | Frontend (Vue + Quasar) |
+| Aspecto | Back (FastAPI) | Front (Vue + Quasar) |
 | :--- | :--- | :--- |
 | **Testing** | `pytest` + `httpx.AsyncClient` (pruebas de dominio y endpoints contra BD de test) | `vitest` (stores/servicios) + Playwright/Cypress (E2E) |
 | **Linter / Formatter** | `ruff` (lint + format) + `mypy` o `pyright` | `eslint` + `prettier` + `vue-tsc` |
